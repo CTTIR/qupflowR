@@ -330,7 +330,7 @@
       "Config/testthat/edition": "3",
       "VignetteBuilder": "knitr",
       "Config/roxygen2/version": "8.0.0",
-      "Maintainer": "Raban Heller <raban.heller@charite.de>"
+      "Maintainer": "Raban Heller <raban.heller@uni-ulm.de>"
     },
     "askpass": {
       "Package": "askpass",
@@ -4198,7 +4198,7 @@
       "Config/Needs/website": "CTTIR/themakR",
       "Config/roxygen2/version": "8.0.0",
       "Config/testthat/edition": "3",
-      "Maintainer": "R. Heller <raban.heller@charite.de>"
+      "Maintainer": "R. Heller <raban.heller@uni-ulm.de>"
     },
     "tibble": {
       "Package": "tibble",

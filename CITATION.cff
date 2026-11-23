@@ -4,7 +4,7 @@ type: software
 title: 'qupflowR: Protocol Foundations for Connecting R to ''QuPath'''
 authors:
 - family-names: 'Heller'
-  given-names: 'Raban'
+  given-names: 'R.'
   affiliation: Ulm University
 version: 0.1.0
 doi: 10.5281/zenodo.24426390

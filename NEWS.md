@@ -5,14 +5,30 @@
   documentation site URL is declared, a spelling wordlist is added and the
   pkgdown site is deployed with GitHub Pages from a new workflow.
 
-* Standardize the named v5 package logo across README, documentation pages
+* Standardise the named v5 package logo across README, documentation pages
   and available application headers, with matching light and dark artwork.
 
+* Errors from `qp_run_external()` now name `qp_run_external()` as the call
+  instead of an internal helper, and its argument errors take the expected
+  value from the message catalogue, so they are fully German or fully English
+  as set by the option `qupflowR.language` instead of mixing both. Like the
+  other argument errors of the package, they record the argument name in
+  `details$argument`.
+* `qp_run_external()` has a runnable example that shows the trust gate.
+* The package help page is titled after the implemented protocol foundations
+  instead of the planned Shiny and bridge features.
+* The maintainer entry in `DESCRIPTION` carries the ORCID identifier.
+* The rlang package is declared in `Imports`, because the condition
+  functions of cli need it at run time.
+* The documentation uses British English (`Language: en-GB`).
+* `CITATION.cff` names the author as R. Heller.
 
 * The partner package annotatR was renamed to hyperannotatR (HSI annotation).
-  `Suggests` and `Remotes` now name hyperannotatR. The contract identifiers
-  keep their names: the schema set `annotatr-control/v1`, the vocabulary
-  `qupflowr-annotatr-capabilities`, the field `annotatr_version` and the
+  `Suggests` names hyperannotatR, which installs from the r-universe
+  declared in `Additional_repositories` (there is no `Remotes` field). The
+  contract identifiers keep their names: the schema set
+  `annotatr-control/v1`, the vocabulary `qupflowr-annotatr-capabilities`,
+  the field `annotatr_version` and the
   partner contract `annotatr-control-v1`, published since annotatR 0.2.0.
   Descriptions and example reasons in that schema set now name hyperannotatR;
   validation is unchanged. Histology and cell annotation moved from annotatR

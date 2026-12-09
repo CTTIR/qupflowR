@@ -6,6 +6,10 @@ authors:
 - family-names: 'Heller'
   given-names: 'R.'
   affiliation: Ulm University
+- family-names: Colombo
+  given-names: Alessio
+- family-names: Witte
+  given-names: Hanno
 version: 0.1.0
 doi: 10.5281/zenodo.24426390
 repository-code: https://github.com/CTTIR/qupflowR

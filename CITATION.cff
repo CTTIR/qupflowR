@@ -5,7 +5,7 @@ title: 'qupflowR: Protocol Foundations for Connecting R to ''QuPath'''
 authors:
 - family-names: 'Heller'
   given-names: 'R.'
-  affiliation: Ulm University
+  affiliation: "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"
 - family-names: Colombo
   given-names: Alessio
 - family-names: Witte

@@ -21,3 +21,7 @@ html[data-bs-theme="light"] pre .ex,
 html[data-bs-theme="light"] pre .ex a {
   color: #8c3b13 !important;
 }
+
+@media (max-width: 767.98px) {
+  .row > aside.col-md-3 { margin-inline: 0; }
+}

@@ -1,6 +1,8 @@
 ---
 title: "Getting started with qupflowR"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Getting started with qupflowR}
   %\VignetteEngine{knitr::rmarkdown}
@@ -38,6 +40,12 @@ knitr::opts_chunk$set(
 )
 ```
 
+**CTTIR · Hyperspectral imaging** · [qupflowR](https://github.com/CTTIR/qupflowR) · [Suite](https://github.com/CTTIR/hyperloom)
+
+Start with the local protocol helpers and a synthetic mask. You can
+check the frame identity and round-trip the mask entirely in R, without
+opening a QuPath project.
+
 qupflowR is being built to connect R to [QuPath](https://qupath.github.io/)
 0.7.0 through a local Java bridge, with a Shiny app on top of the same R
 functions and shareable analysis workflows. This vignette describes what the
@@ -55,6 +63,7 @@ QuPath projects, images or objects yet.
 | Classified error conditions and the error code registry | first version |
 | Message catalogue in German and English | first version |
 | JSON helpers and JSON Schema validation for the bridge protocol | first version, building blocks for the bridge client |
+| Local validation and exact mapping of registered HSI masks | R only |
 | Pinned execution of an explicitly trusted external method | implemented for Linux; separate from the live bridge |
 | Java bridge (QuPath extension and headless worker) | in development, not reachable from R |
 | Connecting to QuPath, reading projects, objects and measurements | planned |
@@ -136,6 +145,137 @@ report <- qp_schema_validate(qp_as_json("{}"), "health")
 report$valid
 head(report$errors)
 ```
+
+## Exchange a registered spectral mask
+
+A registration binds one original slot and one revision to a known pair
+of image grids. The dimensions are width then height. Each matrix below
+contains nine numbers in row-major order and maps zero-based pixel centres.
+The example shifts the native image by one pixel to the right and down.
+Each digest is a synthetic placeholder for a separately recorded identity.
+
+```{r mask-contract}
+expected <- list(
+  contract = "hsi-registration-v1", recording_id = "demo",
+  frame_id = "slot-2", slot = 2L, stream = "cube", observation_id = "roi",
+  source_sha256 = strrep("a", 64), interpretation_sha256 = strrep("b", 64),
+  revision_sha256 = strrep("c", 64), geometry_sha256 = strrep("d", 64),
+  transform_revision = "r1", centre = "zero_based", units = "pixel",
+  native_dims = c(3L, 2L), view_dims = c(5L, 4L),
+  forward = c(1, 0, 1, 0, 1, 1, 0, 0, 1),
+  inverse = c(1, 0, -1, 0, 1, -1, 0, 0, 1),
+  review = "reviewed", loss = "none"
+)
+```
+
+For the local demonstration, simulate an unchanged record. In a real
+exchange, keep the trusted registration independently of the returned
+record. A stale slot, changed transform or mismatched digest must stop
+the exchange.
+
+```{r mask-roundtrip}
+received <- expected
+native <- matrix(c(TRUE, FALSE, NA, TRUE, FALSE, TRUE), nrow = 2)
+view <- qp_hsi_mask(native, received, expected)
+view
+back <- qp_hsi_mask(view, received, expected, inverse = TRUE)
+check_registration <- function(...) {
+  if (!all(...)) {
+    cli::cli_abort("The registration check failed.", class = "mask_check_error")
+  }
+}
+check_registration(identical(back, native))
+```
+
+Rows and columns in R start at one. Cells outside the native footprint
+stay unknown. This local R operation supports exact grid mappings and
+does not contact the planned Java bridge.
+
+### Rotate a labelled mask and inspect the border
+
+A crop from an original frame may be reviewed on a rotated, padded
+canvas. An asymmetric mask makes a wrong rotation obvious. Here the
+native top row must become the right interior column. The transform
+maps a centre at `(x, y)` to `(2 - y, 1 + x)`. Zero is known background.
+Missing pixels and the unused border must stay unknown.
+
+```{r rotate-labels}
+rotated <- expected
+rotated$view_dims <- c(4L, 5L)
+rotated$forward <- c(0, -1, 2, 1, 0, 1, 0, 0, 1)
+rotated$inverse <- c(0, 1, -1, -1, 0, 2, 0, 0, 1)
+rotated$transform_revision <- "quarter-turn-1"
+labels <- matrix(c(9L, 0L, NA_integer_, 7L, 2L, 8L), nrow = 2)
+wire <- jsonlite::toJSON(rotated, auto_unbox = TRUE)
+returned <- jsonlite::fromJSON(wire, simplifyVector = FALSE)
+canvas <- qp_hsi_mask(labels, returned, rotated)
+restored <- qp_hsi_mask(canvas, returned, rotated, inverse = TRUE)
+check_registration(
+  identical(canvas[2:4, 3], labels[1, ]),
+  identical(canvas[2:4, 2], labels[2, ]),
+  sum(!is.na(canvas)) == 5L,
+  identical(restored, labels)
+)
+```
+
+```{r rotated-view, fig.width=7, fig.height=3.5, fig.alt="Three labelled grids. The middle canvas has a grey unknown border and the right interior column contains the native first row. The original and recovered grids match.", fig.cap="The rotated canvas keeps known background (0) separate from unknown cells (?)."}
+draw_grid <- function(x, title) {
+  key <- c("0" = "#edf6fc", "2" = "#9cdbd4", "7" = "#a9d2fc",
+           "8" = "#ffd888", "9" = "#e7c2ef")
+  grid <- which(matrix(TRUE, nrow(x), ncol(x)), arr.ind = TRUE)
+  i <- grid[, 2]
+  j <- grid[, 1]
+  plot.new()
+  plot.window(c(0, ncol(x)), c(nrow(x), 0), asp = 1)
+  rect(i - 1, j - 1, i, j, border = "#ffffff", lwd = 2,
+       col = ifelse(is.na(x), "#d8dfe6", key[as.character(x)]))
+  text(i - 0.5, j - 0.5, ifelse(is.na(x), "?", x), col = "#173451")
+  title(main = title, cex.main = 0.95, col.main = "#173451")
+}
+local({
+  old <- par(mfrow = c(1, 3), mar = c(0, 0.1, 2, 0.1), bg = "white")
+  on.exit(par(old))
+  draw_grid(labels, "Native")
+  draw_grid(canvas, "Review canvas")
+  draw_grid(restored, "Recovered")
+})
+```
+
+### Reject stale or out-of-bounds returns
+
+A neighbouring video frame can have the same dimensions. Keep the
+original slot and revision from the reviewed observation. If a partner
+writes a zero into a padded corner, the returned mask claims knowledge
+outside the source footprint. Reject the entire return before combining
+it with tissue labels.
+
+```{r refused-masks}
+refused <- function(expr) {
+  failure <- tryCatch(expr, error = identity)
+  inherits(failure, "error") && identical(failure$code, "VALIDATION_FAILED")
+}
+wrong_slot <- returned
+wrong_slot$slot <- 3L
+padded <- canvas
+padded[1, 1] <- 0L
+checks <- c(
+  stale_slot = refused(qp_hsi_validate(wrong_slot, rotated)),
+  overwritten_padding = refused(qp_hsi_mask(
+    padded, returned, rotated, inverse = TRUE
+  )),
+  insufficient_budget = refused(qp_hsi_mask(
+    labels, returned, rotated, max_pixels = 19L
+  ))
+)
+check_registration(all(checks))
+checks
+```
+
+For a reviewed observation, create the trusted record with
+[`at_registered_record()`](https://cttir.github.io/hyperannotatR/reference/at_registered_record.html)
+and retain it before exchange. A local registration checks the grid and
+the stated revision. Independently review any edits to labels. No automatic
+QuPath write or reviewer decision occurs here.
 
 ## Requirements
 

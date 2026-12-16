@@ -1,0 +1,37 @@
+/* CTTIR hyperspectral imaging. Standalone articles use only local resources. */
+:root {
+  --hsi-ink:#173451; --hsi-link:#155fae; --hsi-teal:#00796b;
+  --hsi-line:#d3dfe9; --hsi-paper:#fff; --hsi-soft:#f3f7fa;
+}
+html { background:var(--hsi-paper); color:var(--hsi-ink); }
+body {
+  margin:0 auto; padding:2.5rem clamp(1rem,5vw,4rem) 4rem;
+  max-width:52rem; font:16px/1.68 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+#header,header.title-block-header { border-top:5px solid var(--hsi-teal); }
+h1,h2,h3,h4 { line-height:1.22; text-wrap:balance; margin:1.7em 0 .55em; }
+h1 { font-size:clamp(1.85rem,4vw,2.65rem); margin:.7em 0; letter-spacing:-.03em; }
+h2 { border-top:1px solid var(--hsi-line); padding-top:.85em; font-size:1.55rem; }
+h3 { font-size:1.17rem; }
+h4.author,h4.date { font-weight:400; margin:.2em 0; font-size:.94rem; }
+a { color:var(--hsi-link); text-decoration-thickness:1px; text-underline-offset:.18em; }
+a:hover { text-decoration-thickness:2px; }
+a:focus-visible,summary:focus-visible { outline:3px solid #e3971d; outline-offset:3px; }
+code,pre,kbd { font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace; }
+code { font-size:.9em; }
+:not(pre)>code { background:var(--hsi-soft); border-radius:4px; padding:.1em .3em; }
+pre,blockquote { border-radius:8px; background:var(--hsi-soft); padding:1rem 1.15rem; }
+pre { line-height:1.5; overflow:auto; border:1px solid var(--hsi-line); font-size:.92em; }
+blockquote { border-left:4px solid var(--hsi-teal); margin:1.3rem 0; }
+blockquote p { margin:.3em 0; }
+img,svg,video,iframe { max-width:100%; }
+img { height:auto; }
+figure,.figure { margin:1.6em 0; }
+figcaption,.caption { color:#405c73; font-size:.92rem; margin:.35em 0 1.6em; }
+table { display:block; overflow-x:auto; max-width:100%; border-collapse:collapse; }
+th,td { border-bottom:1px solid var(--hsi-line); padding:.55em .75em; text-align:left; }
+th { background:var(--hsi-soft); }
+hr { border:0; border-top:1px solid var(--hsi-line); }
+@media print { body { padding:0; font-size:11pt; } pre { white-space:pre-wrap; } figure { break-inside:avoid; } }
+:not(pre)>code { white-space: normal; overflow-wrap: anywhere; }

@@ -1,0 +1,123 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "contract",
+    "slot",
+    "stream",
+    "centre",
+    "units",
+    "native_dims",
+    "view_dims",
+    "forward",
+    "inverse",
+    "review",
+    "loss",
+    "recording_id",
+    "frame_id",
+    "transform_revision",
+    "observation_id",
+    "source_sha256",
+    "interpretation_sha256",
+    "revision_sha256",
+    "geometry_sha256"
+  ],
+  "properties": {
+    "contract": {
+      "const": "hsi-registration-v1"
+    },
+    "slot": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "stream": {
+      "const": "cube"
+    },
+    "centre": {
+      "const": "zero_based"
+    },
+    "units": {
+      "const": "pixel"
+    },
+    "native_dims": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+      }
+    },
+    "view_dims": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+      }
+    },
+    "forward": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "integer",
+        "minimum": -2147483647,
+        "maximum": 2147483647
+      }
+    },
+    "inverse": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "integer",
+        "minimum": -2147483647,
+        "maximum": 2147483647
+      }
+    },
+    "review": {
+      "const": "reviewed"
+    },
+    "loss": {
+      "const": "none"
+    },
+    "recording_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "frame_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "transform_revision": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "observation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "source_sha256": {
+      "type": "string",
+      "format": "sha256"
+    },
+    "interpretation_sha256": {
+      "type": "string",
+      "format": "sha256"
+    },
+    "revision_sha256": {
+      "type": "string",
+      "format": "sha256"
+    },
+    "geometry_sha256": {
+      "type": "string",
+      "format": "sha256"
+    }
+  },
+  "additionalProperties": false
+}

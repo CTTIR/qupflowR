@@ -46,6 +46,10 @@ reference:
       - qp_schema_validate
       - qp_schema_assert
       - qp_schema_path
+  - title: Registered spectral masks
+    desc: Validate reviewed records and map lossless integer masks locally in R.
+    contents:
+      - qp_hsi_validate
   - title: External methods
     desc: >
       Execution of an explicitly trusted, hash-pinned external method in an

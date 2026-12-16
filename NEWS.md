@@ -1,3 +1,13 @@
+# qupflowR (development version)
+
+* HSI registration now checks integer slots, dimensions and transform
+  entries before converting either record to JSON. The guide shows how
+  to test a rotated mask, preserve unknowns and reject invalid returns.
+* Use `qp_hsi_validate()` and `qp_hsi_mask()` for local, versioned exchange
+  of reviewed HSI mask registrations with hyperannotatR. Only lossless
+  integer transforms and complete native footprints are supported. Java
+  integration remains disabled for this separate capability.
+
 # qupflowR 0.1.0
 
 * Prepare the first CRAN submission: the title and description now describe

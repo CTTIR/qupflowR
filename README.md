@@ -6,6 +6,8 @@ Zenodo DOI reserved for the release: `10.5281/zenodo.24426390` (not yet publishe
 
 [![R-CMD-check](https://github.com/CTTIR/qupflowR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/CTTIR/qupflowR/actions/workflows/R-CMD-check.yaml)
 
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/) · [hyperloom](https://github.com/CTTIR/hyperloom)
+
 Experimental R foundations for a planned QuPath interface. This first source
 milestone contains classified conditions and bilingual messages, protocol JSON
 helpers, a JSON Schema subset validator, synthetic contract fixtures and
@@ -15,6 +17,32 @@ The live Java bridge, interactive application, project editing, queued jobs and
 shareable workflow engine are not included in this milestone. The protocol
 schemas describe future interfaces; their presence does not implement them.
 No release or CRAN acceptance is claimed.
+
+## Quickstart
+
+Encode two synthetic object identifiers in JSON and inspect how R represents
+finite, missing and infinite measurements.
+
+```r
+library(qupflowR)
+payload <- list(image_id = qp_scalar("synthetic-image"), object_ids = c("1", "2"))
+json <- qp_json_encode(payload)
+qp_json_decode(json)$object_ids
+#> [1] "1" "2"
+qp_value_state(c(1.5, NA_real_, NaN, Inf, -Inf))
+#> [1] "finite"  "missing" "nan"     "pos_inf" "neg_inf"
+```
+
+Use `qp_scalar()` for scalar JSON values. Unmarked vectors remain arrays,
+even with one element. Identifiers remain character values. The example runs
+locally in R and leaves existing QuPath projects untouched.
+
+## Guides
+
+| Guide | What you will learn |
+|:--|:--|
+| [Local protocol and masks](https://github.com/CTTIR/qupflowR/blob/main/vignettes/qupflowR.Rmd) | Rotate a labelled mask, recover the original grid and reject a stale frame or altered padding. |
+| [Recorded replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd) | Identify the original spectral frame and grid before exchanging a mask. |
 
 ## Installation and requirements
 
@@ -33,24 +61,6 @@ remotes::install_github("CTTIR/qupflowR", build_vignettes = TRUE)
 
 From a checked-out source tree, use `R CMD build .`, then
 `R CMD INSTALL qupflowR_0.1.0.tar.gz`.
-
-## Quick start
-
-This example uses only the implemented R foundations and synthetic values:
-
-```r
-library(qupflowR)
-payload <- list(image_id = qp_scalar("synthetic-image"), object_ids = c("1", "2"))
-json <- qp_json_encode(payload)
-qp_json_decode(json)$object_ids
-#> [1] "1" "2"
-qp_value_state(c(1.5, NA_real_, NaN, Inf, -Inf))
-#> [1] "finite"  "missing" "nan"     "pos_inf" "neg_inf"
-```
-
-Mark scalar JSON fields with `qp_scalar()`; unmarked vectors remain arrays,
-including vectors of length one. IDs remain character values. These helpers
-encode protocol data; they do not connect to QuPath or modify a project.
 
 ## Documentation and support
 

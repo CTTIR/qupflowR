@@ -364,3 +364,27 @@ record paths and the explicit child environment.
 Use `help(package = "qupflowR")` for the function reference and
 `citation("qupflowR")` for citation details. The package is GPL (>= 3).
 Report reproducible issues at <https://github.com/CTTIR/qupflowR/issues>.
+
+## Check pixel centres against a view annotation
+
+The registration uses integer centres. A view whose origin is the upper
+left pixel edge instead places its first centre at `(0.5, 0.5)`. For a
+point annotation that marks a particular sensor sample, first map the
+integer centre through the registration, then add half a pixel along each
+view axis. Doing this in reverse order shifts samples under reflection.
+
+```{r exact-pixel-centres}
+samples <- cbind(x = c(0, 2), y = c(0, 1))
+locations <- qp_hsi_centres(samples, returned, rotated)
+locations
+indices <- locations[, c("y", "x")] + 0.5
+check_registration(
+  identical(canvas[indices], labels[samples[, c("y", "x")] + 1]),
+  identical(qp_hsi_centres(locations, returned, rotated, TRUE), samples)
+)
+```
+
+This local check exchanges exact sample locations. Preserve the separate
+mask to distinguish supported samples from unknowns. Review points moved
+off centre or into padding manually. Never apply the half-pixel correction
+to polygon vertices. The conversion does not connect to a running viewer.

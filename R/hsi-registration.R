@@ -67,6 +67,7 @@ qp_hsi_mask <- function(mask, record, expected, inverse = FALSE,
                         peer = "r-local", max_pixels = 16000000L) {
   qp_hsi_validate(record, expected, peer)
   if (!is.logical(inverse) || length(inverse) != 1L || is.na(inverse) ||
+        !is.null(dim(inverse)) || !is.null(dim(max_pixels)) || is.object(mask) ||
         !is.matrix(mask) || !typeof(mask) %in% c("integer", "logical") ||
         !is.numeric(max_pixels) || length(max_pixels) != 1L || !is.finite(max_pixels) ||
         max_pixels <= 0 || max_pixels != floor(max_pixels)) hsi_reject("mask")
@@ -86,4 +87,51 @@ qp_hsi_mask <- function(mask, record, expected, inverse = FALSE,
   }
   if (inverse && sum(!is.na(out)) != sum(!is.na(mask))) hsi_reject("footprint")
   out
+}
+
+#' Exchange exact spectral pixel centres with a view
+#'
+#' The registration acts on zero-based integer pixel centres. This helper
+#' represents the view in continuous image coordinates with its origin at
+#' the upper left image edge. A view centre therefore has a half-pixel
+#' offset on both axes. Apply the offset after the forward transform, and
+#' undo it before the inverse. Never apply this offset to polygon vertices.
+#'
+#' @inheritParams qp_hsi_validate
+#' @param points Numeric matrix with columns `x`, `y` in that order. For a
+#'   forward exchange use zero-based native column and row indices. For an
+#'   inverse exchange use exact half-integer view centres.
+#' @param inverse Return native centres from view coordinates.
+#' @return A numeric matrix with columns `x` and `y`, preserving row order.
+#'   Off-centre values and points outside the registered footprint fail
+#'   without rounding. No Java connection is opened.
+#' @seealso [qp_hsi_mask()]
+#' @export
+qp_hsi_centres <- function(points, record, expected, inverse = FALSE,
+                           peer = "r-local") {
+  qp_hsi_validate(record, expected, peer)
+  if (!is.logical(inverse) || !is.null(dim(inverse)) || length(inverse) != 1L ||
+        is.na(inverse) || !is.matrix(points) || is.object(points) ||
+        !is.numeric(points) || !identical(colnames(points), c("x", "y")) ||
+        !nrow(points) || any(!is.finite(points))) hsi_reject("points")
+  dims <- unlist(record$native_dims)
+  if (inverse) {
+    points <- points - 0.5
+    dims <- unlist(record$view_dims)
+  }
+  if (any(points != trunc(points)) || any(points < 0) || any(t(points) >= dims)) {
+    hsi_reject("points")
+  }
+  transform <- if (inverse) record$inverse else record$forward
+  m <- matrix(unlist(transform), 3L, byrow = TRUE)
+  mapped <- (m %*% rbind(t(points), 1))[1:2, , drop = FALSE]
+  if (inverse) {
+    if (any(mapped < 0) || any(mapped >= unlist(record$native_dims))) {
+      hsi_reject("footprint")
+    }
+  } else {
+    mapped <- mapped + 0.5
+  }
+  rownames(mapped) <- c("x", "y")
+  t(mapped)
 }

@@ -1,5 +1,8 @@
 # qupflowR (development version)
 
+* `qp_hsi_centres()` maps registered native samples to exact half-pixel
+  centres on a view. Inverse mapping rejects padding and off-centre points.
+  Mask projection now rejects classed matrices and non-scalar controls.
 * HSI registration now checks integer slots, dimensions and transform
   entries before converting either record to JSON. The guide shows how
   to test a rotated mask, preserve unknowns and reject invalid returns.

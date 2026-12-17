@@ -50,6 +50,7 @@ reference:
     desc: Validate reviewed records and map lossless integer masks locally in R.
     contents:
       - qp_hsi_validate
+      - qp_hsi_centres
   - title: External methods
     desc: >
       Execution of an explicitly trusted, hash-pinned external method in an

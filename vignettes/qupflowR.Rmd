@@ -42,15 +42,15 @@ knitr::opts_chunk$set(
 
 **CTTIR · Hyperspectral imaging** · [qupflowR](https://github.com/CTTIR/qupflowR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Start with the local protocol helpers and a synthetic mask. You can
-check the frame identity and round-trip the mask entirely in R, without
-opening a QuPath project.
+Using the local protocol helpers and a synthetic mask, frame identity and the
+round trip of the mask can be checked entirely in R without opening a QuPath
+project.
 
 qupflowR is being built to connect R to [QuPath](https://qupath.github.io/)
 0.7.0 through a local Java bridge, with a Shiny app on top of the same R
-functions and shareable analysis workflows. This vignette describes what the
-current development version can and cannot do. It is updated whenever a new
-part becomes usable.
+functions and shareable analysis workflows. This vignette describes the
+capabilities and limitations of the current development version. It is updated
+whenever a new part becomes usable.
 
 ## What this version contains
 
@@ -148,11 +148,11 @@ head(report$errors)
 
 ## Exchange a registered spectral mask
 
-A registration binds one original slot and one revision to a known pair
-of image grids. The dimensions are width then height. Each matrix below
-contains nine numbers in row-major order and maps zero-based pixel centres.
-The example shifts the native image by one pixel to the right and down.
-Each digest is a synthetic placeholder for a separately recorded identity.
+A registration binds one original slot and one revision to a known pair of
+image grids. The dimensions are width then height. Each matrix comprises nine
+numbers in row-major order and maps zero-based pixel centres. The example
+shifts the native image by one pixel to the right and down. Each digest is a
+synthetic placeholder for a separately recorded identity.
 
 ```{r mask-contract}
 expected <- list(
@@ -193,11 +193,11 @@ does not contact the planned Java bridge.
 
 ### Rotate a labelled mask and inspect the border
 
-A crop from an original frame may be reviewed on a rotated, padded
-canvas. An asymmetric mask makes a wrong rotation obvious. Here the
-native top row must become the right interior column. The transform
-maps a centre at `(x, y)` to `(2 - y, 1 + x)`. Zero is known background.
-Missing pixels and the unused border must stay unknown.
+A crop from an original frame may be reviewed on a rotated, padded canvas. An
+asymmetric mask makes a wrong rotation obvious. In this example, the native
+top row must correspond to the right interior column. The transform maps a
+centre at `(x, y)` to `(2 - y, 1 + x)`. Zero is known background. Missing
+pixels and the unused border must stay unknown.
 
 ```{r rotate-labels}
 rotated <- expected
@@ -273,9 +273,9 @@ checks
 
 For a reviewed observation, create the trusted record with
 [`at_registered_record()`](https://cttir.github.io/hyperannotatR/reference/at_registered_record.html)
-and retain it before exchange. A local registration checks the grid and
-the stated revision. Independently review any edits to labels. No automatic
-QuPath write or reviewer decision occurs here.
+and retain it before exchange. A local registration checks the grid and the
+stated revision. Independently review any edits to labels. No data are written
+automatically to QuPath and no reviewer decision is made at this step.
 
 ## Requirements
 

@@ -3,7 +3,7 @@ Title: Protocol Foundations for Connecting R to 'QuPath'
 Version: 0.1.0
 Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
  role = c("aut", "cre", "cph"),
-      comment = c(affiliation = "Ulm University"))
+      comment = c(ORCID = "0000-0001-8006-9742", affiliation = "Ulm University"))
 Description: Provides the R foundations for an interface between R and the
  'QuPath' 0.7.0 platform for digital pathology image analysis: classified
  error conditions with a bilingual message catalogue, canonical protocol

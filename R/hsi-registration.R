@@ -36,7 +36,9 @@ qp_hsi_validate <- function(record, expected, peer = "r-local") {
         hsi_reject("integer")
       }
     }
-    encoded <- jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, na = "null", null = "null")
+    encoded <- jsonlite::toJSON(
+      x, auto_unbox = TRUE, digits = NA, na = "null", null = "null"
+    )
     json <- qp_as_json(as.character(encoded))
     qp_schema_assert(json, schema)
     qp_json_canonical(json)
@@ -58,7 +60,8 @@ qp_hsi_validate <- function(record, expected, peer = "r-local") {
 
 hsi_reject <- function(reason) {
   qp_abort("VALIDATION_FAILED", message_key = "validation.invalid",
-           schema = "hsi-registration-v1", n = 1L, details = list(reason = reason))
+           schema = "hsi-registration-v1", n = 1L,
+           details = list(reason = reason))
 }
 
 #' @rdname qp_hsi_validate
@@ -67,10 +70,12 @@ qp_hsi_mask <- function(mask, record, expected, inverse = FALSE,
                         peer = "r-local", max_pixels = 16000000L) {
   qp_hsi_validate(record, expected, peer)
   if (!is.logical(inverse) || length(inverse) != 1L || is.na(inverse) ||
-        !is.null(dim(inverse)) || !is.null(dim(max_pixels)) || is.object(mask) ||
-        !is.matrix(mask) || !typeof(mask) %in% c("integer", "logical") ||
-        !is.numeric(max_pixels) || length(max_pixels) != 1L || !is.finite(max_pixels) ||
-        max_pixels <= 0 || max_pixels != floor(max_pixels)) hsi_reject("mask")
+        !is.null(dim(inverse)) || !is.null(dim(max_pixels)) ||
+        is.object(mask) || !is.matrix(mask) ||
+        !typeof(mask) %in% c("integer", "logical") ||
+        !is.numeric(max_pixels) || length(max_pixels) != 1L ||
+        !is.finite(max_pixels) || max_pixels <= 0 ||
+        max_pixels != floor(max_pixels)) hsi_reject("mask")
   d <- rev(as.integer(unlist(record$native_dims)))
   v <- rev(as.integer(unlist(record$view_dims)))
   if (max(prod(v), prod(d)) > min(max_pixels, .Machine$integer.max) ||
@@ -119,7 +124,8 @@ qp_hsi_centres <- function(points, record, expected, inverse = FALSE,
     points <- points - 0.5
     dims <- unlist(record$view_dims)
   }
-  if (any(points != trunc(points)) || any(points < 0) || any(t(points) >= dims)) {
+  if (any(points != trunc(points)) || any(points < 0) ||
+        any(t(points) >= dims)) {
     hsi_reject("points")
   }
   transform <- if (inverse) record$inverse else record$forward

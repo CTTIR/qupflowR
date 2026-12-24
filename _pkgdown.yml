@@ -57,6 +57,7 @@ reference:
       isolated process.
     contents:
       - qp_run_external
+      - qp_verify_external_outputs
   - title: Package
     desc: >
       Package overview, current scope and options.

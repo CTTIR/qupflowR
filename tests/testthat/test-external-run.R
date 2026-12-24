@@ -247,3 +247,114 @@ test_that("complex time limits fail with a classified input error", {
   expect_error(do.call(qp_run_external, spec), class = "qp_validation_error")
   expect_false(dir.exists(spec$workspace))
 })
+
+test_that("aliased declarations are rejected before creating a workspace", {
+  for (path in list(
+    c("nested/a", "nested//a"), "nested/a/", "run.json/part", "stdout.log/part",
+    matrix("a", nrow = 1L)
+  )) {
+    spec <- external_fixture("quit(status=99)")
+    spec$outputs <- path
+    expect_error(do.call(qp_run_external, spec), class = "qp_validation_error")
+    expect_false(dir.exists(spec$workspace))
+  }
+})
+
+test_that("runner metadata and aliased files cannot count as results", {
+  for (target in c("run.json", "stdout.log", "stderr.log", "first.txt")) {
+    spec <- external_fixture(c(
+      "writeLines('complete', 'first.txt')",
+      "message('example')",
+      "cat('example')",
+      "linked <- file.symlink(commandArgs(TRUE)[2], 'second.txt')",
+      "if (!linked) quit(status = 1L)"
+    ))
+    spec$args <- c(spec$args, target)
+    spec$outputs <- c("first.txt", "second.txt")
+    expect_error(do.call(qp_run_external, spec), class = "qp_runtime_error")
+    receipt <- jsonlite::read_json(file.path(spec$workspace, "run.json"))
+    expect_identical(receipt$status, "validation_failed")
+  }
+  spec <- external_fixture(c(
+    "writeLines('complete', 'first.txt')",
+    "linked <- file.link('first.txt', 'second.txt')",
+    "if (!linked) quit(status = 1L)"
+  ))
+  spec$outputs <- c("first.txt", "second.txt")
+  expect_error(do.call(qp_run_external, spec), class = "qp_runtime_error")
+  receipt <- jsonlite::read_json(file.path(spec$workspace, "run.json"))
+  expect_identical(receipt$status, "validation_failed")
+})
+
+test_that("relocated equal-byte results verify without a runtime", {
+  spec <- external_fixture(c(
+    "dir.create('nested')",
+    "writeLines('complete', 'nested/first.txt')",
+    "writeLines('complete', 'nested/second.txt')"
+  ))
+  spec$outputs <- c("nested/first.txt", "nested/second.txt")
+  record <- do.call(qp_run_external, spec)
+  receipt <- file.path(spec$workspace, "run.json")
+  pin <- digest::digest(file = receipt, algo = "sha256")
+  new <- tempfile("relocated-")
+  expect_true(file.rename(spec$workspace, new))
+  unlink(file.path(new, c("stdout.log", "stderr.log")))
+  unlink(spec$pins$path[2])
+  check <- function(outputs = spec$outputs, expected = pin) {
+    qp_verify_external_outputs(new, expected, outputs)
+  }
+  expect_invisible(check())
+  expect_true(check(rev(spec$outputs)))
+  expect_error(check(expected = strrep("0", 64)),
+               class = "qp_reproduction_error")
+  expect_error(check(expected = "not-a-hash"), class = "qp_validation_error")
+  expect_error(check(character()), class = "qp_validation_error")
+  expect_error(check(spec$outputs[1]), class = "qp_runtime_error")
+  expect_error(check(c("nested/a", "nested/b")), class = "qp_runtime_error")
+  paths <- file.path(new, spec$outputs)
+  writeLines("modified", paths[2])
+  expect_error(check(), class = "qp_runtime_error")
+  unlink(paths[2])
+  expect_error(check(), class = "qp_runtime_error")
+  expect_true(file.symlink(paths[1], paths[2]))
+  expect_error(check(), class = "qp_runtime_error")
+  expect_identical(record$status, "execution_complete")
+  expect_identical(digest::digest(file = file.path(new, "run.json"),
+                                  algo = "sha256"), pin)
+})
+
+test_that("the pinned receipt must describe a complete, successful run", {
+  root <- withr::local_tempdir()
+  output <- file.path(root, "first")
+  writeLines("abc", output)
+  receipt <- file.path(root, "run.json")
+  entry <- list(path = "first", bytes = 4L,
+                sha256 = digest::digest(file = output, algo = "sha256"))
+  record <- list(schema_version = "1", status = "execution_complete",
+                 exit_status = 0L, outputs = list(entry))
+  check <- function(outputs = "first") {
+    pin <- digest::digest(file = receipt, algo = "sha256")
+    qp_verify_external_outputs(root, pin, outputs)
+  }
+  for (change in list(
+    list(exit_status = 1L), list(status = "running"),
+    list(schema_version = "2"),
+    list(outputs = list(within(entry, bytes <- 99L))),
+    list(outputs = list(list(path = "first"))),
+    list(outputs = list("invalid"))
+  )) {
+    changed <- record
+    changed[names(change)] <- change
+    jsonlite::write_json(changed, receipt, auto_unbox = TRUE)
+    expect_error(check(), class = "qp_runtime_error")
+  }
+  writeLines("incomplete", receipt)
+  expect_error(check(), class = "qp_runtime_error")
+  writeLines("abc", file.path(root, "second"))
+  record$outputs <- list(entry, entry)
+  jsonlite::write_json(record, receipt, auto_unbox = TRUE)
+  expect_error(check(c("first", "second")), class = "qp_runtime_error")
+  unlink(receipt)
+  expect_error(qp_verify_external_outputs(root, strrep("0", 64), "first"),
+               class = "qp_runtime_error")
+})

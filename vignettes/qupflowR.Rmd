@@ -353,6 +353,9 @@ local({
   if (!identical(observed, "42")) {
     cli::cli_abort("Unexpected synthetic output.", class = "qp_example_error")
   }
+  receipt_hash <- digest::digest(file = file.path(result$workspace, "run.json"),
+                                 algo = "sha256")
+  qp_verify_external_outputs(result$workspace, receipt_hash, "result.txt")
   result$status
 })
 ```
@@ -361,6 +364,16 @@ An existing workspace, a changed pinned file, a non-zero process exit, or a
 missing/empty declared output fails the run. Inspect the retained `run.json`
 and process logs for real failures. Keep those receipts private because they
 record paths and the explicit child environment.
+
+For later verification, keep the receipt hash in a separate trusted
+inventory alongside the expected output names. Supply those original
+values to `qp_verify_external_outputs()` when reopening a workspace.
+The check works for a relocated copy without access to the original
+program, transient files or Java. It checks every declared output, its
+byte count and its hash. Separate files may contain identical bytes.
+Multiple names for the same file and aliases of the process logs or
+receipt are rejected. Additional diagnostics may coexist with the
+declared outputs.
 
 ## Further help
 

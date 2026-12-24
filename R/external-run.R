@@ -14,7 +14,9 @@
 #'   execution. The function cannot infer
 #'   undeclared transitive dependencies of an arbitrary executable.
 #' @param outputs Non-empty vector of relative output file paths. Files must
-#'   be non-empty and resolve inside the workspace. Their hashes are recorded.
+#'   be non-empty, resolve inside the workspace and identify distinct files.
+#'   Run receipts and logs cannot serve as outputs, even through links.
+#'   Their reserved names are `run.json`, `stdout.log` and `stderr.log`.
 #'   Presence does not validate analytical content: the pinned method must
 #'   perform its own semantic validation before returning successfully.
 #' @param workspace A new, not-yet-existing directory in an existing parent.
@@ -130,8 +132,8 @@ ext_invalid <- function(arg, expected, call = parent.frame()) {
 }
 
 ext_strings <- function(x, empty = FALSE) {
-  is.character(x) && !anyNA(x) && (empty || length(x) > 0L) &&
-    all(nzchar(x))
+  is.character(x) && is.null(dim(x)) && !anyNA(x) &&
+    (empty || length(x) > 0L) && all(nzchar(x))
 }
 
 ext_validate <- function(program, args, pins, outputs, workspace,
@@ -156,11 +158,7 @@ ext_validate <- function(program, args, pins, outputs, workspace,
   if (anyDuplicated(pins$path) || !program %in% pins$path) {
     ext_invalid("pins", "pin_unique", call)
   }
-  if (!ext_strings(outputs) || anyDuplicated(outputs) ||
-        any(grepl("(^/|^[A-Za-z]:|\\\\|(^|/)\\.\\.?(/|$))", outputs)) ||
-        any(outputs %in% c("stdout.log", "stderr.log", "run.json"))) {
-    ext_invalid("outputs", "outputs", call)
-  }
+  ext_output_names(outputs, call)
   if (!ext_strings(workspace) || length(workspace) != 1L ||
         file.exists(workspace) || !dir.exists(dirname(workspace)) ||
         basename(workspace) %in% c(".", "..")) {
@@ -235,17 +233,38 @@ ext_environment <- function(private, env, call = parent.frame()) {
   )
 }
 
+ext_reserved <- c("stdout.log", "stderr.log", "run.json")
+
+ext_output_names <- function(outputs, call) {
+  if (!ext_strings(outputs) || anyDuplicated(outputs) ||
+        any(grepl("//|/$", outputs)) ||
+        any(grepl("(^/|^[A-Za-z]:|\\\\|(^|/)\\.\\.?(/|$))", outputs)) ||
+        any(sub("/.*", "", outputs) %in% ext_reserved)) {
+    ext_invalid("outputs", "outputs", call)
+  }
+  invisible(NULL)
+}
+
 ext_outputs <- function(outputs, workspace, call = parent.frame()) {
   paths <- file.path(workspace, outputs)
+  if (!ext_workspace_safe(workspace)) qp_abort("OUTPUT_INVALID", call = call)
   real <- normalizePath(paths, winslash = "/", mustWork = FALSE)
-  if (!ext_workspace_safe(workspace) ||
-        any(!ext_regular(paths)) ||
+  # Resolve aliases by file identity. A link to run.json would otherwise
+  # receive a stale digest when the final receipt replaces the running one.
+  reserved <- file.path(workspace, ext_reserved)
+  files <- fs::file_info(c(reserved, paths), follow = TRUE, fail = FALSE)
+  out <- length(reserved) + seq_along(paths)
+  aliases <- duplicated(data.frame(
+    device = files$device_id, inode = files$inode
+  ))
+  size <- as.double(files$size[out])
+  if (!all(as.character(files$type[out]) %in% "file") ||
         any(!startsWith(real, paste0(workspace, "/"))) ||
-        any(file.info(paths)$size <= 0)) {
+        any(aliases[out]) || any(!is.finite(size) | size <= 0)) {
     qp_abort("OUTPUT_INVALID", call = call)
   }
   data.frame(
-    path = outputs, bytes = as.double(file.info(paths)$size),
+    path = outputs, bytes = size,
     sha256 = vapply(paths, function(p) {
       digest::digest(file = p, algo = "sha256")
     }, character(1), USE.NAMES = FALSE)
@@ -296,4 +315,94 @@ ext_mkdir <- function(path, call = parent.frame()) {
 
 ext_java_quote <- function(value) {
   paste0('"', gsub('"', "\"'\"'\"", value, fixed = TRUE), '"')
+}
+
+#' Verify retained outputs of an external method
+#'
+#' Verify an independently pinned receipt from [qp_run_external()] and
+#' all files declared by the caller. This read-only check supports a
+#' relocated copy of a completed Linux run. It never starts the method.
+#'
+#' @param workspace Existing output directory containing `run.json`.
+#' @param receipt_sha256 Lower-case SHA-256 of `run.json` recorded separately
+#'   when the original run was accepted. Computing this value from the copy
+#'   being checked cannot establish the provenance of that copy.
+#' @param outputs Complete character vector of expected relative output paths.
+#'   Order is immaterial. Undeclared diagnostic files are ignored.
+#' @return Invisible `TRUE` if a completed schema version 1 receipt with
+#'   exit status zero matches the supplied digest, output names, byte
+#'   counts and file hashes. Otherwise an error of class `qp_error`.
+#' @details This check uses the optional packages digest and fs. It checks
+#'   file integrity on Linux. It does not recheck original input pins,
+#'   process logs or analytical validity. Temporary input files can therefore
+#'   be removed after the original execution.
+#' @export
+#' @examples
+#' # A missing workspace is rejected without creating any files.
+#' workspace <- tempfile()
+#' tryCatch(
+#'   qp_verify_external_outputs(workspace, strrep("0", 64), "result.txt"),
+#'   qp_error = function(e) FALSE
+#' )
+qp_verify_external_outputs <- function(workspace, receipt_sha256, outputs) {
+  call <- environment()
+  if (!identical(ext_system(), "Linux")) {
+    qp_abort("RUNTIME_UNAVAILABLE", details = list(supported_system = "Linux"),
+             call = call)
+  }
+  if (!ext_strings(workspace) || length(workspace) != 1L ||
+        !ext_workspace_safe(workspace)) {
+    ext_invalid("workspace", "existing_workspace", call)
+  }
+  if (!ext_strings(receipt_sha256) || length(receipt_sha256) != 1L ||
+        !grepl("^[0-9a-f]{64}$", receipt_sha256)) {
+    ext_invalid("receipt_sha256", "receipt_hash", call)
+  }
+  ext_output_names(outputs, call)
+  qp_check_installed(c("digest", "fs"), "external output verification",
+                     call = call)
+  workspace <- normalizePath(workspace, winslash = "/", mustWork = TRUE)
+  path <- file.path(workspace, "run.json")
+  if (!ext_regular(path) || nzchar(Sys.readlink(path))) {
+    qp_abort("OUTPUT_INVALID", call = call)
+  }
+  # Check and decode the same bytes, even if the file is replaced.
+  raw <- tryCatch(readBin(path, "raw", n = file.size(path)),
+    error = function(e) qp_abort("OUTPUT_INVALID", parent = e, call = call)
+  )
+  if (!identical(digest::digest(raw, algo = "sha256", serialize = FALSE),
+                 unname(receipt_sha256))) {
+    qp_abort("INPUT_MISMATCH", call = call)
+  }
+  record <- tryCatch(jsonlite::parse_json(rawToChar(raw)),
+    error = function(e) qp_abort("OUTPUT_INVALID", parent = e, call = call)
+  )
+  if (!is.list(record) || anyDuplicated(names(record)) ||
+        !identical(record[["schema_version"]], "1") ||
+        !identical(record[["status"]], "execution_complete") ||
+        !identical(record[["exit_status"]], 0L)) {
+    qp_abort("OUTPUT_INVALID", call = call)
+  }
+  entries <- record[["outputs"]]
+  if (!is.list(entries) || !is.null(names(entries)) ||
+        length(entries) != length(outputs)) {
+    qp_abort("OUTPUT_INVALID", call = call)
+  }
+  files <- ext_outputs(outputs, workspace, call)
+  indices <- vapply(entries, function(entry) {
+    if (!is.list(entry) || anyDuplicated(names(entry)) ||
+          !ext_strings(entry[["path"]]) || length(entry[["path"]]) != 1L) {
+      qp_abort("OUTPUT_INVALID", call = call)
+    }
+    i <- match(entry[["path"]], files$path)
+    bytes <- entry[["bytes"]]
+    if (is.na(i) || !is.numeric(bytes) || length(bytes) != 1L ||
+          !isTRUE(bytes == files$bytes[i]) ||
+          !identical(entry[["sha256"]], files$sha256[i])) {
+      qp_abort("OUTPUT_INVALID", call = call)
+    }
+    i
+  }, integer(1))
+  if (anyDuplicated(indices)) qp_abort("OUTPUT_INVALID", call = call)
+  invisible(TRUE)
 }

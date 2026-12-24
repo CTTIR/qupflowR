@@ -1,5 +1,10 @@
 # qupflowR (development version)
 
+* `qp_verify_external_outputs()` checks retained output files against a
+  separately pinned run receipt and the expected list of files.
+  `qp_run_external()` rejects duplicate output files and aliases of its
+  logs or receipt, including links that would invalidate the final hashes.
+
 * `qp_hsi_centres()` maps registered native samples to exact half-pixel
   centres on a view. Inverse mapping rejects padding and off-centre points.
   Mask projection now rejects classed matrices and non-scalar controls.

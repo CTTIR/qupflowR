@@ -28,7 +28,9 @@ execution. The function cannot infer
 undeclared transitive dependencies of an arbitrary executable.}
 
 \item{outputs}{Non-empty vector of relative output file paths. Files must
-be non-empty and resolve inside the workspace. Their hashes are recorded.
+be non-empty, resolve inside the workspace and identify distinct files.
+Run receipts and logs cannot serve as outputs, even through links.
+Their reserved names are \code{run.json}, \code{stdout.log} and \code{stderr.log}.
 Presence does not validate analytical content: the pinned method must
 perform its own semantic validation before returning successfully.}
 

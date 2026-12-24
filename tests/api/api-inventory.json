@@ -112,6 +112,94 @@
       ]
     },
     {
+      "name": "qp_hsi_centres",
+      "type": "function",
+      "formals": [
+        {
+          "name": "points",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "record",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "expected",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "inverse",
+          "has_default": true,
+          "default": "FALSE"
+        },
+        {
+          "name": "peer",
+          "has_default": true,
+          "default": "\"r-local\""
+        }
+      ]
+    },
+    {
+      "name": "qp_hsi_mask",
+      "type": "function",
+      "formals": [
+        {
+          "name": "mask",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "record",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "expected",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "inverse",
+          "has_default": true,
+          "default": "FALSE"
+        },
+        {
+          "name": "peer",
+          "has_default": true,
+          "default": "\"r-local\""
+        },
+        {
+          "name": "max_pixels",
+          "has_default": true,
+          "default": "16000000L"
+        }
+      ]
+    },
+    {
+      "name": "qp_hsi_validate",
+      "type": "function",
+      "formals": [
+        {
+          "name": "record",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "expected",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "peer",
+          "has_default": true,
+          "default": "\"r-local\""
+        }
+      ]
+    },
+    {
       "name": "qp_json_canonical",
       "type": "function",
       "formals": [
@@ -350,6 +438,27 @@
       ]
     },
     {
+      "name": "qp_verify_external_outputs",
+      "type": "function",
+      "formals": [
+        {
+          "name": "workspace",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "receipt_sha256",
+          "has_default": false,
+          "default": null
+        },
+        {
+          "name": "outputs",
+          "has_default": false,
+          "default": null
+        }
+      ]
+    },
+    {
       "name": "qp_warn",
       "type": "function",
       "formals": [
@@ -502,6 +611,28 @@
       "removed": [],
       "changed": [],
       "inventory_sha256": "d9c9dddb61febb5e0ce8fb5eb7be40db4bf4cce20892e8e89310401017e65a0c"
+    },
+    {
+      "date": "2026-12-24",
+      "reason": "Record the three existing public HSI registration helpers for mask validation and centre mapping.",
+      "added": [
+        "qp_hsi_centres",
+        "qp_hsi_mask",
+        "qp_hsi_validate"
+      ],
+      "removed": [],
+      "changed": [],
+      "inventory_sha256": "02ae7f4d1725b0dbdbb94fb8468639d16065c005f009e4a2f9d39bcc935ec561"
+    },
+    {
+      "date": "2026-12-24",
+      "reason": "Verify retained output sets and hashes against a separately pinned external execution receipt.",
+      "added": [
+        "qp_verify_external_outputs"
+      ],
+      "removed": [],
+      "changed": [],
+      "inventory_sha256": "d6f57ed94d4a0f5e1bdae91f1cb803d4423e5c0e77563bf27af2c0fc5acbcd58"
     }
   ]
 }

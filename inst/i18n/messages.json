@@ -291,6 +291,10 @@
       "de": "der absolute Pfad einer vorhandenen ausführbaren Datei",
       "en": "the absolute path of an existing executable file"
     },
+    "expect.external_existing_workspace": {
+      "de": "ein vorhandenes Ausgabeverzeichnis",
+      "en": "an existing output directory"
+    },
     "expect.external_new_workspace": {
       "de": "ein neues, beschreibbares Verzeichnis in einem vorhandenen Elternverzeichnis",
       "en": "a new, writable directory under an existing parent"
@@ -306,6 +310,10 @@
     "expect.external_pin_unique": {
       "de": "eindeutige Dateien einschließlich der ausführbaren Datei",
       "en": "unique files including the executable"
+    },
+    "expect.external_receipt_hash": {
+      "de": "eine SHA-256-Prüfsumme in Kleinbuchstaben",
+      "en": "a lower-case SHA-256 hash"
     },
     "expect.external_timeout": {
       "de": "eine einzelne positive endliche Zahl",

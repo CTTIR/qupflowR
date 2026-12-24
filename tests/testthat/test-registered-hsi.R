@@ -1,7 +1,8 @@
 test_that("registered masks preserve native pixel identity and unknowns", {
   sha <- strrep("a", 64)
   reg <- list(contract = "hsi-registration-v1", recording_id = "demo",
-              frame_id = "f1", slot = 1L, stream = "cube", observation_id = "seed",
+              frame_id = "f1", slot = 1L, stream = "cube",
+              observation_id = "seed",
               source_sha256 = sha, interpretation_sha256 = sha,
               revision_sha256 = sha, geometry_sha256 = sha,
               transform_revision = "r1", centre = "zero_based", units = "pixel",
